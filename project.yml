@@ -1,0 +1,45 @@
+name: HappyGram
+options:
+  bundleIdPrefix: online.happygram
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  HappyGram:
+    type: application
+    platform: iOS
+    sources:
+      - HappyGram
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: online.happygram.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: HappyGram/Info.plist
+      properties:
+        CFBundleDisplayName: HappyGram
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: HappyGram использует камеру для фото, видео и видеозвонков.
+        NSMicrophoneUsageDescription: HappyGram использует микрофон для голосовых сообщений и звонков.
+        NSPhotoLibraryUsageDescription: HappyGram открывает галерею, чтобы вы могли отправлять фото и видео.
+        NSPhotoLibraryAddUsageDescription: HappyGram сохраняет фото и видео в галерею.
+        NSLocationWhenInUseUsageDescription: HappyGram использует геопозицию, только когда вы сами делитесь ею в чате.

@@ -1,1 +1,81 @@
+# Codemagic: сборка HappyGram для iOS. Проект генерируется из project.yml утилитой XcodeGen.
+# Три workflow — запускайте по порядку 1 → 2 → 3.
 
+workflows:
+
+  # 1) Проверка, что проект собирается. Без Apple-аккаунта и без подписи.
+  ios-check:
+    name: 1. Проверка сборки (без подписи)
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: latest
+    scripts:
+      - name: Установить XcodeGen
+        script: brew install xcodegen
+      - name: Сгенерировать Xcode-проект
+        script: xcodegen generate
+      - name: Собрать для симулятора
+        script: |
+          xcodebuild -project HappyGram.xcodeproj -scheme HappyGram \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+  # 2) Неподписанный IPA — для установки на свой iPhone через Sideloadly / AltStore (подойдёт бесплатный Apple ID, 7 дней).
+  ios-unsigned-ipa:
+    name: 2. Неподписанный IPA (для Sideloadly/AltStore)
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: latest
+    scripts:
+      - name: Установить XcodeGen
+        script: brew install xcodegen
+      - name: Сгенерировать Xcode-проект
+        script: xcodegen generate
+      - name: Собрать архив без подписи
+        script: |
+          xcodebuild archive -project HappyGram.xcodeproj -scheme HappyGram \
+            -configuration Release -sdk iphoneos \
+            -archivePath build/HappyGram.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Упаковать в .ipa
+        script: |
+          mkdir -p build/Payload
+          cp -R build/HappyGram.xcarchive/Products/Applications/HappyGram.app build/Payload/
+          cd build && zip -qr HappyGram-unsigned.ipa Payload
+    artifacts:
+      - build/HappyGram-unsigned.ipa
+
+  # 3) Подписанный IPA + TestFlight. Нужен платный Apple Developer Program и ключ App Store Connect.
+  ios-release:
+    name: 3. Релиз (TestFlight / App Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: HappyGram        # ← имя вашего API-ключа в Codemagic: Teams → Integrations → App Store Connect
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: online.happygram.app
+    scripts:
+      - name: Установить XcodeGen
+        script: brew install xcodegen
+      - name: Сгенерировать Xcode-проект
+        script: xcodegen generate
+      - name: Номер сборки = номер сборки Codemagic
+        script: |
+          agvtool new-version -all "$BUILD_NUMBER"
+      - name: Подпись (профили Codemagic)
+        script: xcode-project use-profiles
+      - name: Собрать подписанный IPA
+        script: |
+          xcode-project build-ipa --project "HappyGram.xcodeproj" --scheme "HappyGram"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
